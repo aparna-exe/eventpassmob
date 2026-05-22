@@ -32,10 +32,18 @@ load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 app = Flask(__name__)
 CORS(app) 
 
-app.secret_key = os.getenv('FLASK_SECRET', 'my_temporary_secret_key_123')
-basedir = os.path.abspath(os.path.dirname(__file__))
-db_path = os.path.join(basedir, "..", "database", "eventpass.db")
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + db_path
+app.secret_key = os.getenv('FLASK_SECRET', 'eventpass-secret-2026')
+
+# Use PostgreSQL on Railway (DATABASE_URL), fallback to SQLite locally
+database_url = os.getenv('DATABASE_URL', '')
+if database_url.startswith('postgres://'):
+    database_url = database_url.replace('postgres://', 'postgresql://', 1)
+if not database_url:
+    basedir = os.path.abspath(os.path.dirname(__file__))
+    db_path = os.path.join(basedir, '..', 'database', 'eventpass.db')
+    database_url = 'sqlite:///' + db_path
+
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app) 
@@ -302,4 +310,4 @@ def register_event():
         return jsonify({"error": "Failed to complete registration: " + str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), debug=False)
